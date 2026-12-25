@@ -156,8 +156,6 @@ static UINT gdi_ResetGraphics(RdpgfxClientContext* context,
                               const RDPGFX_RESET_GRAPHICS_PDU* resetGraphics)
 {
 	UINT rc = ERROR_INTERNAL_ERROR;
-	UINT16 count = 0;
-	UINT16* pSurfaceIds = nullptr;
 
 	WINPR_ASSERT(context);
 	WINPR_ASSERT(resetGraphics);
@@ -192,29 +190,6 @@ static UINT gdi_ResetGraphics(RdpgfxClientContext* context,
 		if (!resized)
 			goto fail;
 	}
-
-	WINPR_ASSERT(context->GetSurfaceIds);
-	const UINT res = context->GetSurfaceIds(context, &pSurfaceIds, &count);
-	if (res != CHANNEL_RC_OK)
-	{
-		rc = res;
-		goto fail;
-	}
-
-	for (UINT32 index = 0; index < count; index++)
-	{
-		WINPR_ASSERT(context->GetSurfaceData);
-		gdiGfxSurface* surface =
-		    (gdiGfxSurface*)context->GetSurfaceData(context, pSurfaceIds[index]);
-
-		if (!surface)
-			continue;
-
-		memset(surface->data, 0xFF, (size_t)surface->scanline * surface->height);
-		region16_clear(&surface->invalidRegion);
-	}
-
-	free(pSurfaceIds);
 
 	if (!freerdp_settings_get_bool(gdi->context->settings, FreeRDP_DeactivateClientDecoding))
 	{
